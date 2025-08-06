@@ -5,42 +5,28 @@ const dotenv = require('dotenv');
 const path = require('path');
 const fs = require('fs');
 
-// Load environment variables from .env file in the root directory
+// Load environment variables
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
-// Create uploads directory if it doesn't exist
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// ✅ Create uploads directory if it doesn't exist
 const uploadsDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
   console.log('✅ Created uploads directory');
 }
 
-// Import routes
-const authRoutes = require('./routes/auth');
-const jobRoutes = require('./routes/jobs');
-
-// Import profile routes with error handling
-let profileRoutes;
-try {
-  profileRoutes = require('./routes/profile');
-  console.log('✅ Profile routes loaded successfully');
-} catch (error) {
-  console.error('❌ Error loading profile routes:', error.message);
-  profileRoutes = express.Router();
-}
-
-const app = express();
-const PORT = process.env.PORT || 5000;
-
-// Middleware
+// ✅ Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files from uploads directory
+// ✅ Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Database connection
+// ✅ Database connection
 mongoose.connect(process.env.MONGODB_URI, {
     useNewUrlParser: true,
     useUnifiedTopology: true,
@@ -51,36 +37,50 @@ mongoose.connect(process.env.MONGODB_URI, {
     process.exit(1);
 });
 
-// API Routes
+// ✅ Import Routes
+const authRoutes = require('./routes/auth');
+const jobRoutes = require('./routes/jobs');
+
+let profileRoutes;
+try {
+  profileRoutes = require('./routes/profile');
+  console.log('✅ Profile routes loaded');
+} catch (error) {
+  console.error('❌ Error loading profile routes:', error.message);
+  profileRoutes = express.Router();
+}
+
+// ✅ Register Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/profile', profileRoutes);
 
-// Debug: Log all registered routes
-console.log('📋 Registered API routes:');
-console.log('  - /api/auth');
-console.log('  - /api/jobs');
-console.log('  - /api/profile');
-console.log('  - /uploads (static files)');
+// ✅ Root and Health Check Routes
+app.get('/', (req, res) => {
+  res.send('👋 Welcome to Job Tracker API');
+});
 
-// Health check
+app.head('/', (req, res) => {
+  res.status(200).end();
+});
+
 app.get('/api/health', (req, res) => {
-    res.json({ message: '✅ Job Tracker API is running!' });
+  res.json({ message: '✅ Job Tracker API is healthy!' });
 });
 
-// 404 handler
+// ✅ 404 Route
 app.use('*', (req, res) => {
-    console.log(`❌ Route not found: ${req.method} ${req.originalUrl}`);
-    res.status(404).json({ message: '❌ Route not found' });
+  console.log(`❌ Route not found: ${req.method} ${req.originalUrl}`);
+  res.status(404).json({ message: '❌ Route not found' });
 });
 
-// Error handler
+// ✅ Global Error Handler
 app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).json({ message: '❌ Something went wrong!' });
+  console.error(err.stack);
+  res.status(500).json({ message: '❌ Something went wrong!' });
 });
 
-// Start the server
+// ✅ Start Server
 app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
